@@ -1,0 +1,33 @@
+{% extends "website/modelo2.html" %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'ia:conversa-list' %}">Conversas de IA</a></li>
+<li class="breadcrumb-item active">Nova Conversa</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-gradient-primary text-white py-3">
+        <h4 class="mb-0"><i class="bi bi-stars me-2"></i>Iniciar Nova Conversa</h4>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" class="btnLoading">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-chat-dots me-1"></i> Criar Conversa
+            </button>
+            <a href="{% url 'ia:conversa-list' %}" class="btn btn-outline-secondary px-4">
+              Cancelar
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

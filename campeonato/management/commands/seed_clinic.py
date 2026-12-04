@@ -1,10 +1,13 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from campeonato.models import Consulta, Paciente, Profissional
+from ia.forms import garantir_grupos_ia
+from ia.models import ConfiguracaoIA
 
 
 class Command(BaseCommand):
@@ -19,6 +22,12 @@ class Command(BaseCommand):
         if created:
             user.set_password('12345678')
             user.save()
+
+        grupo_admin, _ = Group.objects.get_or_create(name='Administrador')
+        grupo_org, _ = Group.objects.get_or_create(name='Organização')
+        grupo_usuario_ia, grupo_admin_ia = garantir_grupos_ia()
+        user.groups.add(grupo_admin, grupo_org, grupo_usuario_ia, grupo_admin_ia)
+        ConfiguracaoIA.obter()
 
         pacientes = [
             {'nome': 'Ana Souza', 'telefone': '11999990001', 'email': 'ana@exemplo.com', 'cpf': '12345678909'},

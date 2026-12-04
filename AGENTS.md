@@ -13,5 +13,5 @@
 - Filtros paginados devem usar `django_filters.FilterSet` e preservar o query string.
 - Acesso administrativo deve usar grupos/permissões Django.
 - Chaves e segredos devem vir de variáveis de ambiente; `.env` não deve ser versionado.
-- Dados da IA são persistidos em `Conversa`, `Mensagem`, `ConsumoIA` e `RequisicaoIA`.
+- Dados e governança da IA são persistidos em `Conversa`, `Mensagem`, `ConsumoIA`, `RequisicaoIA`, `ConfiguracaoIA` e `PerfilUsuarioIA`.
 - Execute `python manage.py check` e testes após alterações.

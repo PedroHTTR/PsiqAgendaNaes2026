@@ -1,0 +1,86 @@
+{% extends "website/modelo2.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Gestão de IA por Usuário</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="section-title mb-1">Gestão de IA por Usuário</h2>
+    <small class="text-muted">
+      Cota mensal padrão global: <strong>{{ config_ia.cota_mensal_padrao }} tokens</strong>
+    </small>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'ia:configuracao' %}" class="btn btn-outline-primary">
+      <i class="bi bi-sliders me-1"></i> Configuração Global
+    </a>
+    <a href="{% url 'ia:requisicao-list' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-journal-code me-1"></i> Requisições
+    </a>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <table class="table table-arena table-datatable mb-0">
+      <thead>
+        <tr>
+          <th>Usuário</th>
+          <th>Grupos</th>
+          <th>Status IA</th>
+          <th>Consumo no Mês</th>
+          <th>Cota Mensal Efetiva</th>
+          <th>Uso (%)</th>
+          <th>Requisições</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in linhas_usuarios %}
+        <tr>
+          <td class="fw-semibold">{{ item.usuario.username }}</td>
+          <td>
+            {% for g in item.grupos %}
+              <span class="badge bg-secondary me-1">{{ g }}</span>
+            {% empty %}
+              <span class="text-muted small">Sem grupo</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if item.ia_habilitada %}
+              <span class="badge bg-success">Habilitada</span>
+            {% else %}
+              <span class="badge bg-danger">Bloqueada</span>
+            {% endif %}
+          </td>
+          <td>{{ item.tokens_mes }} tokens</td>
+          <td>
+            {% if item.limite_efetivo > 0 %}
+              {{ item.limite_efetivo }} tokens
+              {% if item.cota_individual is not None %}
+                <span class="badge bg-info text-dark ms-1">Individual</span>
+              {% endif %}
+            {% else %}
+              Ilimitado
+            {% endif %}
+          </td>
+          <td>{{ item.percentual_cota }}%</td>
+          <td>{{ item.total_requisicoes }}</td>
+          <td class="text-end">
+            <a href="{% url 'ia:gestao-usuario-update' item.usuario.pk %}" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-pencil-square me-1"></i> Gerenciar
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center py-4 text-muted">Nenhum usuário cadastrado.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock content %}

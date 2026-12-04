@@ -21,6 +21,11 @@
   <!-- Estilo personalizado -->
   <link rel="stylesheet" href="{% static "css/estilo.css" %}">
 
+  <!-- Plugins jQuery CSS (DataTables e Select2) -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css">
+
   <!-- importar ícones do Bootstrap -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 
@@ -163,6 +168,17 @@
        MAIN CONTENT
   ════════════════════════════════════ -->
   <main style="padding-top: 56px;">
+
+    {% if messages %}
+    <div class="container pt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
     {% block hero %}
     <!-- ── Hero ── -->
@@ -684,6 +700,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
   <!-- Bootstrap JS Bundle -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <!-- Plugins jQuery: DataTables, jQuery Mask e Select2 -->
+  <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
   <script>
     // ─── Nav pills color override
@@ -725,6 +746,15 @@
       $('#authTab').on('show.bs.tab', function (e) {
         $(e.target).css('background-color', 'var(--cp-primary)');
         $(e.relatedTarget).css('background-color', '');
+      });
+
+      // Inicialização de plugins jQuery (jQuery Mask, Select2 e DataTables)
+      $('input[name="telefone"], .mask-phone').mask('(00) 00000-0000');
+      $('input[name="cpf"], .mask-cpf').mask('000.000.000-00');
+      $('select.select2').select2({ theme: 'bootstrap-5', width: '100%' });
+      $('.table-datatable').DataTable({
+        pageLength: 10,
+        language: { url: 'https://cdn.datatables.net/plug-ins/1.13.8/i18n/pt-BR.json' }
       });
     });
   </script>

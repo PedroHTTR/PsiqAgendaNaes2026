@@ -1,5 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import reverse_lazy
 from django.views.generic import TemplateView
 from django.views.generic.edit import CreateView
@@ -59,3 +61,13 @@ class ContatoView(TemplateView):
     
 class SobreView(TemplateView):
     template_name = "website/sobre.html"
+
+
+class AlterarSenhaView(SuccessMessageMixin, PasswordChangeView):
+    template_name = "campeonato/form.html"
+    success_url = reverse_lazy("index")
+    success_message = "Senha alterada com sucesso."
+    extra_context = {
+        "titulo": "Alterar minha senha",
+        "botao": "Alterar Senha",
+    }

@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse, parse_qsl
 
+from django.contrib.messages import constants as message_constants
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -35,9 +36,11 @@ DEBUG = os.getenv("DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,.appspot.com").split(",")
     if host.strip()
 ]
+if ".appspot.com" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(".appspot.com")
 
 
 # Application definition
@@ -195,8 +198,13 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 
 CSRF_TRUSTED_ORIGINS = [
     'https://*.github.dev',
+    'https://*.appspot.com',
     'https://localhost:8000',
 ]
+
+MESSAGE_TAGS = {
+    message_constants.ERROR: "danger",
+}
 
 
 # Configurações de login e logout

@@ -1,0 +1,46 @@
+{% extends "website/modelo2.html" %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'ia:gestao-usuarios' %}">Gestão de IA por Usuário</a></li>
+<li class="breadcrumb-item active">{{ usuario_alvo.username }}</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-gradient-primary text-white py-3">
+        <h4 class="mb-0">
+          <i class="bi bi-person-gear me-2"></i>Gerenciar IA — {{ usuario_alvo.username }}
+        </h4>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <small class="text-muted d-block">Consumo acumulado no mês atual</small>
+            <strong>{{ consumo_mes_atual }} tokens</strong>
+          </div>
+          <div class="text-end">
+            <small class="text-muted d-block">Cota mensal efetiva</small>
+            <strong>{% if limite_efetivo > 0 %}{{ limite_efetivo }} tokens{% else %}Ilimitada{% endif %}</strong>
+          </div>
+        </div>
+
+        <form method="post" class="btnLoading">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-circle me-1"></i> Salvar Alterações
+            </button>
+            <a href="{% url 'ia:gestao-usuarios' %}" class="btn btn-outline-secondary px-4">
+              Cancelar
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}

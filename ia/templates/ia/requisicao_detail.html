@@ -1,0 +1,73 @@
+{% extends "website/modelo2.html" %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'ia:requisicao-list' %}">Auditoria de Requisições IA</a></li>
+<li class="breadcrumb-item active">Requisição #{{ object.pk }}</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="section-title mb-0">Detalhes da Requisição #{{ object.pk }}</h2>
+  <a href="{% url 'ia:requisicao-list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Voltar
+  </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <small class="text-muted d-block">Usuário</small>
+        <strong>{{ object.usuario }}</strong>
+      </div>
+      <div class="col-md-3">
+        <small class="text-muted d-block">Modelo</small>
+        <code>{{ object.modelo }}</code>
+      </div>
+      <div class="col-md-2">
+        <small class="text-muted d-block">Status</small>
+        {% if object.status == "SUCESSO" %}
+          <span class="badge bg-success">Sucesso</span>
+        {% elif object.status == "ERRO" %}
+          <span class="badge bg-danger">Erro</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">Pendente</span>
+        {% endif %}
+      </div>
+      <div class="col-md-2">
+        <small class="text-muted d-block">Duração</small>
+        <strong>{{ object.duracao_ms }} ms</strong>
+      </div>
+      <div class="col-md-2">
+        <small class="text-muted d-block">Criada em</small>
+        <span>{{ object.criada_em|date:"d/m/Y H:i:s" }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-semibold">Prompt Enviado</div>
+  <div class="card-body">
+    <pre class="mb-0" style="white-space: pre-wrap;">{{ object.prompt }}</pre>
+  </div>
+</div>
+
+{% if object.erro %}
+<div class="card border-danger shadow-sm mb-4">
+  <div class="card-header bg-danger text-white fw-semibold">Erro Registrado</div>
+  <div class="card-body">
+    <pre class="text-danger mb-0" style="white-space: pre-wrap;">{{ object.erro }}</pre>
+  </div>
+</div>
+{% endif %}
+
+{% if object.resposta %}
+<div class="card shadow-sm">
+  <div class="card-header fw-semibold">Resposta Bruta do Modelo</div>
+  <div class="card-body">
+    <pre class="mb-0" style="white-space: pre-wrap;">{{ object.resposta }}</pre>
+  </div>
+</div>
+{% endif %}
+{% endblock content %}

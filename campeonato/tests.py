@@ -1,15 +1,19 @@
-from datetime import timedelta
+from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
-from django.urls import reverse
+from django.urls import reverse, path
 from django.utils import timezone
-from unittest.mock import patch
 
-from .models import Consulta, Paciente, Profissional
+from naes2026 import urls as root_urls
+
+from .models import Campeonato, Campus, Consulta, Modalidade, Paciente, Profissional
 from .services.gemini_client import GeminiClient
+from .views import CampeonatoDetail, CampeonatoList
 
 
 class ConsultaSchedulingTests(TestCase):
@@ -149,6 +153,150 @@ class ConsultaSchedulingTests(TestCase):
         self.assertGreaterEqual(Consulta.objects.count(), 5)
 
 
+class AssociacaoUsuarioTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user_a = User.objects.create_user(username='usuario_a', password='123')
+        self.user_b = User.objects.create_user(username='usuario_b', password='123')
+        self.paciente = Paciente.objects.create(
+            nome='Paciente Isolado',
+            telefone='11977776666',
+            cpf='44455566677',
+        )
+        self.profissional = Profissional.objects.create(
+            nome='Dra. Clara',
+            especialidade='Psiquiatria',
+            ativo=True,
+        )
+        self.consulta_a = Consulta.objects.create(
+            paciente=self.paciente,
+            profissional=self.profissional,
+            data_hora=timezone.now().replace(hour=11, minute=0, second=0, microsecond=0) + timedelta(days=3),
+            duracao_minutos=50,
+            status='AGENDADA',
+            criado_por=self.user_a,
+        )
+
+    def test_consulta_list_detail_update_delete_filtram_por_usuario_logado(self):
+        self.client.force_login(self.user_b)
+
+        resp_list = self.client.get(reverse('consulta-list'))
+        self.assertEqual(resp_list.status_code, 200)
+        self.assertEqual(len(resp_list.context['object_list']), 0)
+
+        self.assertEqual(
+            self.client.get(reverse('consulta-detail', args=[self.consulta_a.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('consulta-update', args=[self.consulta_a.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse('consulta-delete', args=[self.consulta_a.pk])).status_code,
+            404,
+        )
+
+        self.client.force_login(self.user_a)
+        self.assertEqual(
+            self.client.get(reverse('consulta-detail', args=[self.consulta_a.pk])).status_code,
+            200,
+        )
+
+    def test_campeonato_detail_filtra_por_dono(self):
+        grupo_admin, _ = Group.objects.get_or_create(name='Administrador')
+        self.user_a.groups.add(grupo_admin)
+        self.user_b.groups.add(grupo_admin)
+
+        campus = Campus.objects.create(nome='Campus Central')
+        modalidade = Modalidade.objects.create(nome='Xadrez')
+        campeonato = Campeonato.objects.create(
+            nome='Torneio Interno',
+            campus=campus,
+            data=date(2027, 5, 10),
+            data_inscricao=timezone.now() + timedelta(days=10),
+            cadastrado_por=self.user_a,
+        )
+        campeonato.modalidades.add(modalidade)
+
+        from django.test import RequestFactory
+        factory = RequestFactory()
+
+        req_b = factory.get(f'/campeonato/{campeonato.pk}/')
+        req_b.user = self.user_b
+        view_b = CampeonatoDetail()
+        view_b.setup(req_b, pk=campeonato.pk)
+        self.assertFalse(view_b.get_queryset().filter(pk=campeonato.pk).exists())
+
+        req_a = factory.get(f'/campeonato/{campeonato.pk}/')
+        req_a.user = self.user_a
+        view_a = CampeonatoDetail()
+        view_a.setup(req_a, pk=campeonato.pk)
+        self.assertTrue(view_a.get_queryset().filter(pk=campeonato.pk).exists())
+
+
+class MensagensEPluginsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='operador',
+            password='12345678',
+        )
+        self.client.force_login(self.user)
+
+    def test_cadastro_paciente_aceita_cpf_mascarado_e_emite_mensagem(self):
+        response = self.client.post(
+            reverse('paciente-create'),
+            {
+                'nome': 'Carlos Mascarado',
+                'telefone': '(11) 98888-7777',
+                'email': 'carlos@exemplo.com',
+                'cpf': '555.666.777-88',
+                'observacoes': 'Teste máscara',
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        paciente = Paciente.objects.get(nome='Carlos Mascarado')
+        self.assertEqual(paciente.cpf, '55566677788')
+        self.assertContains(response, 'Paciente cadastrado com sucesso.')
+
+    def test_exclusao_paciente_com_consulta_vinculada_exibe_erro_amigavel(self):
+        paciente = Paciente.objects.create(
+            nome='Paciente Protegido',
+            telefone='11955554444',
+            cpf='77788899900',
+        )
+        profissional = Profissional.objects.create(
+            nome='Dr. Roberto',
+            especialidade='Psiquiatria',
+            ativo=True,
+        )
+        Consulta.objects.create(
+            paciente=paciente,
+            profissional=profissional,
+            data_hora=timezone.now().replace(hour=16, minute=0, second=0, microsecond=0) + timedelta(days=4),
+            duracao_minutos=50,
+            status='AGENDADA',
+            criado_por=self.user,
+        )
+
+        response = self.client.post(
+            reverse('paciente-delete', args=[paciente.pk]),
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(Paciente.objects.filter(pk=paciente.pk).exists())
+        self.assertContains(response, 'Não é possível excluir este paciente')
+
+    def test_plugins_jquery_carregados_e_inicializados_em_modelo2(self):
+        response = self.client.get(reverse('paciente-list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'jquery.mask.min.js')
+        self.assertContains(response, 'select2.min.js')
+        self.assertContains(response, 'jquery.dataTables.min.js')
+        self.assertContains(response, "$(document).ready(function ()")
+
+
 class DjangoFilterTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(
@@ -173,7 +321,7 @@ class DjangoFilterTests(TestCase):
 
         response = self.client.get(
             reverse('paciente-list'),
-            {'nome': 'Souza', 'cpf': '111111'},
+            {'nome': 'Souza', 'cpf': '111.111'},
         )
 
         self.assertEqual(response.status_code, 200)

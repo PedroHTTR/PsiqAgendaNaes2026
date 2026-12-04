@@ -1,11 +1,42 @@
 from django.contrib import admin
-from .models import Conversa, Mensagem, ConsumoIA, RequisicaoIA
+
+from .models import (
+    ConfiguracaoIA,
+    ConsumoIA,
+    Conversa,
+    Mensagem,
+    PerfilUsuarioIA,
+    RequisicaoIA,
+)
 
 
 class MensagemInline(admin.TabularInline):
     model = Mensagem
     extra = 0
     readonly_fields = ("remetente", "conteudo", "metadados", "criada_em")
+
+
+@admin.register(ConfiguracaoIA)
+class ConfiguracaoIAAdmin(admin.ModelAdmin):
+    list_display = (
+        "modelo_padrao",
+        "temperatura",
+        "cota_mensal_padrao",
+        "ia_ativa",
+        "atualizado_em",
+    )
+
+
+@admin.register(PerfilUsuarioIA)
+class PerfilUsuarioIAAdmin(admin.ModelAdmin):
+    list_display = (
+        "usuario",
+        "ia_habilitada",
+        "cota_mensal_tokens",
+        "atualizado_em",
+    )
+    list_filter = ("ia_habilitada",)
+    search_fields = ("usuario__username", "usuario__email")
 
 
 @admin.register(Conversa)
@@ -27,7 +58,16 @@ class MensagemAdmin(admin.ModelAdmin):
 class ConsumoIAAdmin(admin.ModelAdmin):
     list_display = ("usuario", "modelo", "tokens_total", "custo", "criado_em")
     list_filter = ("modelo",)
-    readonly_fields = ("usuario", "conversa", "modelo", "tokens_entrada", "tokens_saida", "tokens_total", "custo", "criado_em")
+    readonly_fields = (
+        "usuario",
+        "conversa",
+        "modelo",
+        "tokens_entrada",
+        "tokens_saida",
+        "tokens_total",
+        "custo",
+        "criado_em",
+    )
 
 
 @admin.register(RequisicaoIA)
@@ -35,6 +75,14 @@ class RequisicaoIAAdmin(admin.ModelAdmin):
     list_display = ("usuario", "modelo", "status", "duracao_ms", "criada_em")
     list_filter = ("status", "modelo")
     readonly_fields = (
-        "usuario", "conversa", "modelo", "prompt", "resposta", "erro",
-        "status", "duracao_ms", "criada_em", "concluida_em",
+        "usuario",
+        "conversa",
+        "modelo",
+        "prompt",
+        "resposta",
+        "erro",
+        "status",
+        "duracao_ms",
+        "criada_em",
+        "concluida_em",
     )

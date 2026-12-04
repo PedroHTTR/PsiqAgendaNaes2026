@@ -1,0 +1,121 @@
+{% extends "website/modelo2.html" %}
+{% load crispy_forms_tags %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Configuração da IA</li>
+{% endblock breadcrumb %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h2 class="section-title mb-0">Configuração do Assistente de IA</h2>
+  <div class="d-flex gap-2">
+    <a href="{% url 'ia:requisicao-list' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-journal-code me-1"></i> Requisições
+    </a>
+    <a href="{% url 'ia:gestao-usuarios' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-people me-1"></i> Gestão por Usuário
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-gradient-primary text-white py-3">
+        <h5 class="mb-0"><i class="bi bi-sliders me-2"></i>Parâmetros do Modelo e Cotas</h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="post" class="btnLoading">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <div class="d-flex justify-content-between align-items-center mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-circle me-1"></i> Salvar Configurações
+            </button>
+            {% if object.atualizado_em %}
+            <small class="text-muted">
+              Última atualização: {{ object.atualizado_em|date:"d/m/Y H:i" }}
+              {% if object.atualizado_por %}por {{ object.atualizado_por }}{% endif %}
+            </small>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm border-0 h-100">
+      <div class="card-header py-3 fw-semibold">
+        <i class="bi bi-plug me-2"></i>Diagnóstico e Teste de Conexão
+      </div>
+      <div class="card-body p-4 d-flex flex-column justify-content-between">
+        <div>
+          <div class="mb-3">
+            <span class="text-muted d-block small mb-1">Variável de Ambiente <code>GEMINI_API_KEY</code></span>
+            {% if chave_configurada %}
+              <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>Chave configurada no ambiente</span>
+            {% else %}
+              <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Chave ausente no ambiente</span>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <span class="text-muted d-block small mb-1">Modelo e Temperatura Atuais</span>
+            <code>{{ object.modelo_padrao }}</code> &bull; Temperatura <strong>{{ object.temperatura }}</strong>
+          </div>
+
+          <p class="text-muted small">
+            Dispare uma chamada de verificação usando o modelo e a temperatura salvos para confirmar conectividade com a API Gemini sem expor credenciais.
+          </p>
+
+          <div id="resultado-teste-ia" class="alert d-none small" role="alert"></div>
+        </div>
+
+        <form id="form-testar-conexao" method="post" action="{% url 'ia:testar-conexao' %}">
+          {% csrf_token %}
+          <button type="submit" id="btn-testar-conexao" class="btn btn-outline-primary w-100">
+            <i class="bi bi-lightning-charge me-1"></i> Testar Conexão com Gemini
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  $(function () {
+    $('#form-testar-conexao').on('submit', function (event) {
+      event.preventDefault();
+      const form = $(this);
+      const btn = $('#btn-testar-conexao');
+      const box = $('#resultado-teste-ia');
+
+      btn.prop('disabled', true);
+      box.removeClass('d-none alert-success alert-danger')
+         .addClass('alert-info')
+         .text('Testando conexão com a API Gemini...');
+
+      $.ajax({
+        url: form.attr('action'),
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        data: form.serialize()
+      }).done(function (payload) {
+        box.removeClass('alert-info alert-danger')
+           .addClass('alert-success')
+           .text(payload.message || 'Conexão validada com sucesso.');
+      }).fail(function (xhr) {
+        const payload = xhr.responseJSON || {};
+        box.removeClass('alert-info alert-success')
+           .addClass('alert-danger')
+           .text(payload.error || 'Falha ao testar conexão com a API.');
+      }).always(function () {
+        btn.prop('disabled', false);
+      });
+    });
+  });
+</script>
+{% endblock extra_js %}

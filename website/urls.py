@@ -1,12 +1,11 @@
 
 from django.urls import path
-from .views import IndexView, ContatoView, SobreView, CadastroView
+from .views import IndexView, ContatoView, SobreView, CadastroView, AlterarSenhaView
 
 # Importas as views para gerenciamento de usuários
 from django.contrib.auth.views import (
     LoginView,
-    LogoutView, 
-    PasswordChangeView,
+    LogoutView,
 )
 
 urlpatterns = [
@@ -28,11 +27,5 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     
     # URL para login e usuários reutiliza o meu template de form e recebe o texto do titulo e botão    
-    path("alterar-senha/", PasswordChangeView.as_view(
-            template_name="campeonato/form.html",
-            extra_context = {
-                'titulo': 'Alterar minha senha',
-                'botao': 'Alterar Senha'
-            }
-        ), name="alterar-senha"),
+    path("alterar-senha/", AlterarSenhaView.as_view(), name="alterar-senha"),
 ]
